@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ganesh Bank - Dashboard</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+    <!-- Confetti Canvas -->
+    <canvas id="confetti-canvas"></canvas>
+    
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-logo">
+                <h1>Ganesh Bank</h1>
+            </div>
+            <div class="header-user">
+                <span class="welcome-text">Welcome, <strong th:text="${username}">User</strong>!</span>
+                <button onclick="logout()" class="btn btn-logout">Logout</button>
+            </div>
+        </header>
+        
+        <!-- Main Content -->
+        <main class="dashboard-main">
+            <!-- Balance Card -->
+            <div class="balance-card hidden" id="balanceCard">
+                <div class="balance-header">
+                    <h3>Account Balance</h3>
+                    <span class="account-number" id="accountNumber"></span>
+                </div>
+                <div class="balance-amount">
+                    <span class="currency">$</span>
+                    <span id="balanceValue" class="amount">****</span>
+                </div>
+                <div class="balance-status">
+                    <span class="status-badge active">Active</span>
+                </div>
+            </div>
+            
+            <!-- No Account Message -->
+            <div class="no-account-message" id="noAccountMessage" th:classappend="${hasAccount} ? 'hidden' : ''">
+                <div class="message-icon">🏦</div>
+                <h3>No Account Found</h3>
+                <p>Open a saving account to start banking with us!</p>
+            </div>
+            
+            <!-- Action Buttons Grid -->
+            <div class="actions-grid">
+                <button onclick="showPinModal()" class="action-card" id="checkBalanceBtn" th:classappend="${hasAccount} ? '' : 'disabled'" th:disabled="${hasAccount} ? false : true">
+                    <div class="action-icon">💰</div>
+                    <h4>Check Balance</h4>
+                    <p>View your current balance</p>
+                </button>
+                
+                <button onclick="showAccountScanner()" class="action-card" id="accountScannerBtn">
+                    <div class="action-icon">📷</div>
+                    <h4>Account Scanner</h4>
+                    <p>Scan to find account details</p>
+                </button>
+                
+                <button onclick="openAccount()" class="action-card" id="openAccountBtn" th:classappend="${hasAccount} ? 'hidden' : ''">
+                    <div class="action-icon">🏦</div>
+                    <h4>Open Saving Account</h4>
+                    <p>Create your savings account</p>
+                </button>
+                
+                <button onclick="showDepositModal()" class="action-card" id="depositBtn" th:classappend="${hasAccount} ? '' : 'disabled'" th:disabled="${hasAccount} ? false : true">
+                    <div class="action-icon">📥</div>
+                    <h4>Deposit Money</h4>
+                    <p>Add funds to your account</p>
+                </button>
+                
+                <button onclick="showWithdrawModal()" class="action-card" id="withdrawBtn" th:classappend="${hasAccount} ? '' : 'disabled'" th:disabled="${hasAccount} ? false : true">
+                    <div class="action-icon">📤</div>
+                    <h4>Withdraw Money</h4>
+                    <p>Withdraw from your account</p>
+                </button>
+                
+                <button onclick="viewTransactions()" class="action-card" id="transactionsBtn" th:classappend="${hasAccount} ? '' : 'disabled'" th:disabled="${hasAccount} ? false : true">
+                    <div class="action-icon">📋</div>
+                    <h4>View Transactions</h4>
+                    <p>See your transaction history</p>
+                </button>
+                
+                <button onclick="showTransferModal()" class="action-card" id="transferBtn" th:classappend="${hasAccount} ? '' : 'disabled'" th:disabled="${hasAccount} ? false : true">
+                    <div class="action-icon">💸</div>
+                    <h4>Send Money</h4>
+                    <p>Transfer to other accounts</p>
+                </button>
+                
+                <button onclick="downloadStatement()" class="action-card" id="downloadBtn" th:classappend="${hasAccount} ? '' : 'disabled'" th:disabled="${hasAccount} ? false : true">
+                    <div class="action-icon">📄</div>
+                    <h4>Download Statement</h4>
+                    <p>Get your account statement</p>
+                </button>
+            </div>
+            
+            <!-- Transaction History Section -->
+            <div class="transactions-section hidden" id="transactionsSection">
+                <div class="section-header">
+                    <h3>Transaction History</h3>
+                    <button onclick="hideTransactions()" class="btn btn-close">&times;</button>
+                </div>
+                <div class="transactions-table-container">
+                    <table class="transactions-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Type</th>
+                                <th>Amount</th>
+                                <th>Balance After</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactionsTableBody">
+                            <!-- Transactions will be loaded here -->
+                        </tbody>
+                    </table>
+                    <div id="noTransactions" class="no-data-message hidden">
+                        <p>No transactions found</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- Deposit Modal -->
+    <div class="modal" id="depositModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Deposit Money</h3>
+                <button onclick="closeDepositModal()" class="btn-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="depositAmount">Amount ($)</label>
+                    <input type="number" id="depositAmount" min="1" step="0.01" placeholder="Enter amount">
+                </div>
+                <div id="depositError" class="error-message"></div>
+            </div>
+            <div class="modal-footer">
+                <button onclick="closeDepositModal()" class="btn btn-secondary">Cancel</button>
+                <button onclick="depositMoney()" class="btn btn-primary">Deposit</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Withdraw Modal -->
+    <div class="modal" id="withdrawModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Withdraw Money</h3>
+                <button onclick="closeWithdrawModal()" class="btn-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="withdrawAmount">Amount ($)</label>
+                    <input type="number" id="withdrawAmount" min="1" step="0.01" placeholder="Enter amount">
+                </div>
+                <div id="withdrawError" class="error-message"></div>
+            </div>
+            <div class="modal-footer">
+                <button onclick="closeWithdrawModal()" class="btn btn-secondary">Cancel</button>
+                <button onclick="withdrawMoney()" class="btn btn-primary">Withdraw</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Transfer Modal -->
+    <div class="modal" id="transferModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Send Money</h3>
+                <button onclick="closeTransferModal()" class="btn-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="toAccountNumber">Recipient Account Number</label>
+                    <input type="text" id="toAccountNumber" placeholder="Enter account number (e.g., KB1234567890)">
+                </div>
+                <div class="form-group">
+                    <label for="transferAmount">Amount ($)</label>
+                    <input type="number" id="transferAmount" min="1" step="0.01" placeholder="Enter amount">
+                </div>
+                <div class="form-group">
+                    <label for="transferDescription">Description (Optional)</label>
+                    <input type="text" id="transferDescription" placeholder="Enter description">
+                </div>
+                <div id="transferError" class="error-message"></div>
+            </div>
+            <div class="modal-footer">
+                <button onclick="closeTransferModal()" class="btn btn-secondary">Cancel</button>
+                <button onclick="transferMoney()" class="btn btn-primary">Send Money</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- PIN Modal -->
+    <div class="modal" id="pinModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🔒 Enter PIN</h3>
+                <button onclick="closePinModal()" class="btn-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="pin-instruction">Please enter your 4-digit PIN to view balance</p>
+                <div class="form-group">
+                    <label for="pinInput">PIN</label>
+                    <input type="password" id="pinInput" maxlength="4" placeholder="****" class="pin-input">
+                </div>
+                <div id="pinError" class="error-message"></div>
+            </div>
+            <div class="modal-footer">
+                <button onclick="closePinModal()" class="btn btn-secondary">Cancel</button>
+                <button onclick="verifyPinAndShowBalance()" class="btn btn-primary">Verify</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Account Scanner Modal -->
+    <div class="modal" id="scannerModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>📷 Account Scanner</h3>
+                <button onclick="closeScannerModal()" class="btn-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="scanner-container">
+                    <div class="scanner-animation">
+                        <div class="scanner-line"></div>
+                    </div>
+                    <p class="scanner-text">Scanning for accounts...</p>
+                    <div class="scanner-input-area">
+                        <p>Or enter account number manually:</p>
+                        <input type="text" id="scannerAccountInput" placeholder="Enter account number (e.g., KB1234567890)">
+                        <button onclick="searchAccount()" class="btn btn-primary btn-search">Search</button>
+                    </div>
+                    <div id="scannerResult" class="scanner-result hidden">
+                        <div class="result-card">
+                            <h4>Account Found</h4>
+                            <p><strong>Account Number:</strong> <span id="foundAccountNumber"></span></p>
+                            <p><strong>Account Holder:</strong> <span id="foundAccountHolder"></span></p>
+                            <p><strong>Status:</strong> <span class="status-badge active">Active</span></p>
+                        </div>
+                    </div>
+                    <div id="scannerError" class="error-message"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button onclick="closeScannerModal()" class="btn btn-secondary">Close</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast Notification -->
+    <div id="toast" class="toast">
+        <span id="toastMessage"></span>
+    </div>
+    
+    <script src="/js/dashboard.js"></script>
+</body>
+</html>
